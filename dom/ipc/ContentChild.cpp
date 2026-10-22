@@ -14,6 +14,7 @@
 #include "HandlerServiceChild.h"
 #include "ScrollingMetrics.h"
 #include "imgLoader.h"
+#include "kestrel/KestrelHint.h"
 #include "mozilla/AppShutdown.h"
 #include "mozilla/Attributes.h"
 #include "mozilla/BackgroundHangMonitor.h"
@@ -2892,6 +2893,14 @@ mozilla::ipc::IPCResult ContentChild::RecvNotifyProcessPriorityChanged(
   ConfigureThreadPerformanceHints(aPriority);
 
   mProcessPriority = aPriority;
+
+#ifdef XP_LINUX
+  // Kestrel: hint 3 for a foreground content process, 4 for a background one,
+  // so scx_kestrel schedules the active tab ahead of the others. A no-op on a
+  // kernel without the Kestrel hint flag.
+  KestrelHint::SetProcess(
+      aPriority >= hal::PROCESS_PRIORITY_FOREGROUND ? 3u : 4u);
+#endif
 
   os->NotifyObservers(static_cast<nsIPropertyBag2*>(props),
                       "ipc:process-priority-changed", nullptr);
